@@ -105,17 +105,17 @@ ensure_installation() {
   echo "Looks like the installation succeeded. Moving on."
   
   # Setup WireGuard if needed
-  if [ ! -f "/etc/wireguard/wg0.conf" ]; then
-    cp -a "/configs/wg0.conf.template" "/etc/wireguard/wg0.conf"
+  if [ ! -f "/etc/wireguard/enigma.conf" ]; then
+    cp -a "/configs/enigma.conf.template" "/etc/wireguard/enigma.conf"
     
     echo "Setting a secure private key."
     local privateKey
     privateKey=$(wg genkey)
-    sed -i "s|^PrivateKey *=.*$|PrivateKey = ${privateKey}|g" /etc/wireguard/wg0.conf
+    sed -i "s|^PrivateKey *=.*$|PrivateKey = ${privateKey}|g" /etc/wireguard/enigma.conf
     
     echo "Done setting template."
   else
-    echo "Existing wg0 configuration file found, using that."
+    echo "Existing enigma configuration file found, using that."
   fi
 }
 

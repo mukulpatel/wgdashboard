@@ -82,7 +82,7 @@ RUN . /opt/wgdashboard/src/venv/bin/activate && \
 
 # Running with the python-alpine image.
 FROM python:3.13-alpine AS final
-LABEL maintainer="dselen@nerthus.nl"
+LABEL maintainer="mukul@enigma"
 
 # Install only the runtime dependencies
 RUN apk add --no-cache \
@@ -99,10 +99,10 @@ COPY --from=awg-tools /workspace/awg-tools/src/wg /usr/bin/awg
 COPY --from=awg-tools /workspace/awg-tools/src/wg-quick/linux.bash /usr/bin/awg-quick
 
 # Environment variables
-ARG wg_net="10.0.0.1"
+ARG wg_net="172.16.0.1"
 ARG wg_port="51820"
-ENV TZ="Europe/Amsterdam" \
-    global_dns="9.9.9.9" \
+ENV TZ="Asia/Kolkata" \
+    global_dns="1.1.1.1" \
     wgd_port="10086" \
     public_ip="" \
     WGDASH=/opt/wgdashboard
@@ -118,16 +118,14 @@ COPY --from=pip-builder /opt/wgdashboard/src/venv /opt/wgdashboard/src/venv
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN out_adapt=$(ip -o -4 route show to default | awk '{print $NF}') \
   && echo -e "[Interface]\n\
-Address = ${wg_net}/24\n\
+Address = ${wg_net}/16\n\
 PrivateKey =\n\
-PostUp = iptables -t nat -I POSTROUTING 1 -s ${wg_net}/24 -o ${out_adapt} -j MASQUERADE\n\
-PostUp = iptables -I FORWARD -i wg0 -o wg0 -j DROP\n\
-PreDown = iptables -t nat -D POSTROUTING -s ${wg_net}/24 -o ${out_adapt} -j MASQUERADE\n\
-PreDown = iptables -D FORWARD -i wg0 -o wg0 -j DROP\n\
+PostUp = iptables -A FORWARD -i enigma -o ${out_adapt} -j ACCEPT; iptables -A FORWARD -i ${out_adapt} -o enigma -m state --state RELATED,ESTABLISHED -j ACCEPT; iptables -t nat -I POSTROUTING 1 -s ${wg_net}/16 -o ${out_adapt} -j MASQUERADE; iptables -t mangle -A FORWARD -i enigma -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu\n\
+PostDown = iptables -D FORWARD -i enigma -o ${out_adapt} -j ACCEPT; iptables -D FORWARD -i ${out_adapt} -o enigma -m state --state RELATED,ESTABLISHED -j ACCEPT; iptables -t nat -D POSTROUTING -s ${wg_net}/16 -o ${out_adapt} -j MASQUERADE; iptables -t mangle -D FORWARD -i enigma -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu\n\
 ListenPort = ${wg_port}\n\
 SaveConfig = true\n\
-DNS = ${global_dns}" > /configs/wg0.conf.template \
-  && chmod 600 /configs/wg0.conf.template
+DNS = ${global_dns}" > /configs/enigma.conf.template \
+  && chmod 600 /configs/enigma.conf.template
 
 # Set a healthcheck to determine the container its health
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
